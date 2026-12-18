@@ -1,0 +1,45 @@
+name: pytest + pip-audit
+
+on:
+  push:
+  pull_request:
+  # Once a week, because new vulnerabilities are published all the time,
+  # even when nobody changes the code.
+  schedule:
+    - cron: "0 6 * * 1"
+
+jobs:
+  check:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+
+      - name: Install uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies from uv.lock
+        run: uv sync --locked
+
+      # The tests guard the behaviour: updating a package must not break the program.
+      - name: Run tests
+        run: uv run pytest -v
+
+      # pip-audit checks a list of packages, so export the exact versions from uv.lock.
+      # Only the packages the program needs (no dev tools, no project itself).
+      - name: Export dependencies from uv.lock
+        if: ${{ !cancelled() }}
+        run: uv export --locked --no-dev --no-emit-project --format requirements.txt --output-file requirements.txt
+
+      # --strict fails when a package cannot be checked, --disable-pip checks exactly
+      # the exported (hashed) versions instead of resolving them again.
+      - name: Check dependencies for known vulnerabilities
+        if: ${{ !cancelled() }}
+        run: uv run pip-audit --strict --disable-pip --require-hashes -r requirements.txt

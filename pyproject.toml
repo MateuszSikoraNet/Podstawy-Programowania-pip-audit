@@ -1,0 +1,22 @@
+[project]
+name = "podstawy-programowania-pip-audit"
+version = "1.0.0"
+requires-python = ">=3.12, <3.15"
+dependencies = [
+    "filelock==4.2.12",
+]
+
+[dependency-groups]
+dev = [
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+# This is not a library to publish, only a project whose dependencies uv manages.
+package = false
+
+[tool.pytest.ini_options]
+# Lets the tests do "from counter import increment".
+pythonpath = ["src"]
+testpaths = ["tests"]
